@@ -5,15 +5,14 @@ import Link from 'next/link';
 import {
   ArrowUpRight,
   CalendarClock,
-  CheckCircle2,
-  Clock,
+  CheckSquare,
   FilePlus2,
   FileText,
-  ListTodo,
+  Square,
 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Button, Card, PriorityBadge, VerificationBadge } from '@/components/ui/primitives';
-import { fetchAllDocumentsAndTasks } from '@/lib/client-store';
+import { Button, PriorityBadge, Surface } from '@/components/ui/primitives';
+import { fetchAllDocumentsAndTasks, updateTaskItem } from '@/lib/client-store';
 import type { DocumentRecord, TaskRecord } from '@/lib/types';
 import { formatDateShort, isOverdue } from '@/lib/utils';
 
@@ -48,7 +47,9 @@ export default function DashboardPage() {
 
     const recentDocs = [...documents]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .slice(0, 5);
+      .slice(0, 6);
+
+    const topPending = pendingTasks.slice(0, 5);
 
     return {
       totalDocs,
@@ -58,6 +59,7 @@ export default function DashboardPage() {
       completionPct,
       upcomingDeadlines,
       recentDocs,
+      topPending,
     };
   }, [documents, tasks]);
 
@@ -67,210 +69,235 @@ export default function DashboardPage() {
     return map;
   }, [documents]);
 
+  const handleToggleTask = async (task: TaskRecord) => {
+    const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
+    const updated = await updateTaskItem(task.id, { status: nextStatus });
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+  };
+
   return (
     <AppShell
       title="Dashboard"
-      subtitle="Overview of your uploaded briefs, verified tasks, and upcoming deadlines"
       actions={
         <Link href="/upload">
           <Button size="sm">
-            <FilePlus2 className="h-4 w-4" />
-            Upload brief
+            <FilePlus2 className="h-3.5 w-3.5" />
+            New Document
           </Button>
         </Link>
       }
     >
       {error && (
-        <Card className="mb-6 border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+        <div className="mb-5 rounded-md border border-red-200 bg-red-50/70 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
           {error}
-        </Card>
+        </div>
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <Card key={n} className="h-28 animate-pulse bg-zinc-100 dark:bg-zinc-900" >
-              <div />
-            </Card>
-          ))}
+        <div className="space-y-4">
+          <div className="h-20 animate-pulse rounded-lg border border-border bg-surface" />
+          <div className="h-64 animate-pulse rounded-lg border border-border bg-surface" />
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Metrics Row */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="p-5">
-              <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400">
-                <span className="text-xs font-medium">Uploaded documents</span>
-                <FileText className="h-4 w-4" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight">{stats.totalDocs}</p>
-            </Card>
+          {/* Welcome + Compact Metrics Bar */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold tracking-[-0.015em] text-fg">
+                Workspace overview
+              </h2>
+              <p className="text-[13px] text-muted">
+                Track verified deadlines, pending actions, and recent documents.
+              </p>
+            </div>
+          </div>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400">
-                <span className="text-xs font-medium">Pending tasks</span>
-                <ListTodo className="h-4 w-4" />
+          <Surface className="grid grid-cols-2 divide-y sm:grid-cols-4 sm:divide-y-0 sm:divide-x divide-border">
+            <div className="px-4 py-3.5">
+              <p className="text-[11px] font-medium text-muted">Documents</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight">{stats.totalDocs}</p>
+            </div>
+            <div className="px-4 py-3.5">
+              <p className="text-[11px] font-medium text-muted">Pending tasks</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight">{stats.pendingCount}</p>
+            </div>
+            <div className="px-4 py-3.5">
+              <p className="text-[11px] font-medium text-muted">Completed</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight">{stats.completedCount}</p>
+            </div>
+            <div className="px-4 py-3.5">
+              <div className="flex items-center justify-between text-[11px] font-medium text-muted">
+                <span>Progress</span>
+                <span className="font-mono text-accent">{stats.completionPct}%</span>
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight">{stats.pendingCount}</p>
-            </Card>
-
-            <Card className="p-5">
-              <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400">
-                <span className="text-xs font-medium">Completed tasks</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight">{stats.completedCount}</p>
-            </Card>
-
-            <Card className="p-5">
-              <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400">
-                <span className="text-xs font-medium">Completion progress</span>
-                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  {stats.completionPct}%
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                  className="h-full rounded-full bg-accent transition-all duration-300"
                   style={{ width: `${stats.completionPct}%` }}
                 />
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                {stats.completedCount} of {stats.totalTasks} tasks done
-              </p>
-            </Card>
-          </div>
+            </div>
+          </Surface>
 
-          {/* Two-column Workspace Overview */}
+          {/* Two-Column Deadlines & Pending Tasks */}
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Upcoming Deadlines */}
-            <Card className="p-5 space-y-4">
+            <section className="space-y-2.5 min-w-0">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CalendarClock className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  <h2 className="text-sm font-semibold">Upcoming deadlines</h2>
-                </div>
-                <Link
-                  href="/tasks"
-                  className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                  View all tasks
+                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
+                  <CalendarClock className="h-3.5 w-3.5 text-accent" />
+                  Upcoming deadlines
+                </h3>
+                <Link href="/tasks" className="text-xs text-muted hover:text-fg">
+                  View all
                 </Link>
               </div>
 
-              {stats.upcomingDeadlines.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-zinc-200 p-6 text-center dark:border-zinc-800">
-                  <Clock className="mx-auto h-6 w-6 text-zinc-400" />
-                  <p className="mt-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    No dated pending deadlines
-                  </p>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Upload a document with explicit deadlines to track them here.
-                  </p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                  {stats.upcomingDeadlines.map((task) => {
+              <Surface className="divide-y divide-border">
+                {stats.upcomingDeadlines.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-muted">
+                    No dated pending deadlines.
+                  </div>
+                ) : (
+                  stats.upcomingDeadlines.map((task) => {
                     const overdue = isOverdue(task.dueDate, task.status);
                     return (
-                      <li key={task.id} className="py-3 first:pt-0 last:pb-0">
-                        <Link
-                          href={`/documents/${task.documentId}`}
-                          className="group flex items-start justify-between gap-3"
+                      <Link
+                        key={task.id}
+                        href={`/documents/${task.documentId}`}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-elevated/50 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium text-fg">{task.title}</p>
+                          <p className="truncate text-[11px] text-muted">
+                            {docTitleById.get(task.documentId) ?? 'Document'}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 font-mono text-[11px] ${
+                            overdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-muted'
+                          }`}
                         >
-                          <div className="min-w-0 space-y-1">
-                            <p className="truncate text-sm font-medium text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
-                              {task.title}
-                            </p>
-                            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                              {docTitleById.get(task.documentId) ?? 'Document'}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                              <PriorityBadge priority={task.priority} />
-                              <VerificationBadge status={task.verificationStatus} />
-                            </div>
-                          </div>
-                          <span
-                            className={`shrink-0 text-xs font-medium ${
-                              overdue
-                                ? 'text-red-600 dark:text-red-400'
-                                : 'text-zinc-600 dark:text-zinc-400'
-                            }`}
-                          >
-                            {overdue ? 'Overdue · ' : ''}
-                            {formatDateShort(task.dueDate)}
-                          </span>
-                        </Link>
-                      </li>
+                          {overdue ? 'Overdue · ' : ''}
+                          {formatDateShort(task.dueDate)}
+                        </span>
+                      </Link>
                     );
-                  })}
-                </ul>
-              )}
-            </Card>
+                  })
+                )}
+              </Surface>
+            </section>
 
-            {/* Recent Documents */}
-            <Card className="p-5 space-y-4">
+            {/* Pending Tasks */}
+            <section className="space-y-2.5 min-w-0">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  <h2 className="text-sm font-semibold">Recent documents</h2>
-                </div>
-                <Link
-                  href="/documents"
-                  className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                  All documents
+                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
+                  <CheckSquare className="h-3.5 w-3.5 text-accent" />
+                  Pending tasks
+                </h3>
+                <Link href="/tasks" className="text-xs text-muted hover:text-fg">
+                  Open task manager
                 </Link>
               </div>
 
+              <Surface className="divide-y divide-border">
+                {stats.topPending.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-muted">
+                    All caught up—no pending tasks.
+                  </div>
+                ) : (
+                  stats.topPending.map((task) => (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          aria-label="Toggle task completion"
+                          onClick={() => handleToggleTask(task)}
+                          className="text-muted hover:text-accent cursor-pointer shrink-0"
+                        >
+                          <Square className="h-4 w-4" />
+                        </button>
+                        <Link
+                          href={`/documents/${task.documentId}`}
+                          className="truncate text-[13px] font-medium text-fg hover:text-accent"
+                        >
+                          {task.title}
+                        </Link>
+                      </div>
+                      <PriorityBadge priority={task.priority} />
+                    </div>
+                  ))
+                )}
+              </Surface>
+            </section>
+          </div>
+
+          {/* Recent Documents Table */}
+          <section className="space-y-2.5 min-w-0">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
+                <FileText className="h-3.5 w-3.5 text-accent" />
+                Recent documents
+              </h3>
+              <Link href="/documents" className="text-xs text-muted hover:text-fg">
+                All documents
+              </Link>
+            </div>
+
+            <Surface className="overflow-x-auto">
               {stats.recentDocs.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-zinc-200 p-6 text-center dark:border-zinc-800">
-                  <FilePlus2 className="mx-auto h-6 w-6 text-zinc-400" />
-                  <p className="mt-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    No documents uploaded yet
+                <div className="p-8 text-center space-y-2">
+                  <p className="text-sm font-medium text-fg">No documents yet</p>
+                  <p className="text-xs text-muted">
+                    Upload a PDF, TXT file, or paste text to generate an action plan.
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Upload a PDF, TXT file, or paste a brief to generate an action plan.
-                  </p>
-                  <Link href="/upload" className="mt-3 inline-block">
-                    <Button size="sm">Upload first document</Button>
+                  <Link href="/upload" className="inline-block pt-1">
+                    <Button size="sm">New Document</Button>
                   </Link>
                 </div>
               ) : (
-                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                  {stats.recentDocs.map((doc) => {
-                    const docTasks = tasks.filter((t) => t.documentId === doc.id);
-                    const done = docTasks.filter((t) => t.status === 'completed').length;
-                    return (
-                      <li key={doc.id} className="py-3 first:pt-0 last:pb-0">
-                        <Link
-                          href={`/documents/${doc.id}`}
-                          className="group flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0 space-y-1">
-                            <p className="truncate text-sm font-medium text-zinc-900 group-hover:text-emerald-700 dark:text-zinc-100 dark:group-hover:text-emerald-400">
-                              {doc.title}
-                            </p>
-                            <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] dark:bg-zinc-800">
-                                {doc.category}
-                              </span>
-                              <span>{doc.wordCount} words</span>
-                              <span>·</span>
-                              <span>
-                                {done}/{docTasks.length} tasks
-                              </span>
-                            </div>
-                          </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-400" />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <table className="w-full text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-border text-[11px] font-medium text-muted">
+                      <th className="px-4 py-2.5 font-medium">Document</th>
+                      <th className="px-4 py-2.5 font-medium">Category</th>
+                      <th className="px-4 py-2.5 font-medium">Tasks</th>
+                      <th className="px-4 py-2.5 font-medium text-right">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {stats.recentDocs.map((doc) => {
+                      const docTasks = tasks.filter((t) => t.documentId === doc.id);
+                      const done = docTasks.filter((t) => t.status === 'completed').length;
+                      return (
+                        <tr key={doc.id} className="hover:bg-elevated/50 transition-colors">
+                          <td className="px-4 py-2.5 font-medium text-fg">
+                            <Link
+                              href={`/documents/${doc.id}`}
+                              className="inline-flex items-center gap-1.5 hover:text-accent"
+                            >
+                              <span className="truncate max-w-[320px]">{doc.title}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5 text-muted shrink-0" />
+                            </Link>
+                          </td>
+                          <td className="px-4 py-2.5 text-xs text-muted">{doc.category}</td>
+                          <td className="px-4 py-2.5 font-mono text-xs text-muted">
+                            {done}/{docTasks.length}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-mono text-xs text-muted">
+                            {formatDateShort(doc.createdAt)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               )}
-            </Card>
-          </div>
+            </Surface>
+          </section>
         </div>
       )}
     </AppShell>

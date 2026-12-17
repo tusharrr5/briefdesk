@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -9,21 +9,22 @@ import {
   Check,
   CheckSquare,
   Copy,
-  Download,
   ExternalLink,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Loader2,
-  MessageSquareQuote,
+  LocateFixed,
   Pencil,
   Plus,
+  Search,
   Send,
   ShieldCheck,
   Square,
   Trash2,
 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Button, Card, PriorityBadge, VerificationBadge } from '@/components/ui/primitives';
+import { Button, PriorityBadge, Surface, VerificationBadge } from '@/components/ui/primitives';
 import {
   askDocumentQuestion,
   createTaskItem,
@@ -40,7 +41,7 @@ import {
 import type { DocumentWorkspaceBundle, TaskPriority, TaskRecord } from '@/lib/types';
 import { formatDateShort, isOverdue } from '@/lib/utils';
 
-type WorkspaceTab = 'tasks' | 'brief' | 'qa' | 'source';
+type RightTab = 'overview' | 'tasks' | 'qa' | 'source';
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -52,6 +53,54 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+function HighlightedSourceText({
+  rawText,
+  activeQuote,
+  searchQuery,
+}: {
+  rawText: string;
+  activeQuote: string | null;
+  searchQuery: string;
+}) {
+  const markRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (activeQuote && markRef.current) {
+      markRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeQuote]);
+
+  const target = (activeQuote || searchQuery).trim();
+  if (!target || target.length < 2) {
+    return <>{rawText}</>;
+  }
+
+  const lowerRaw = rawText.toLowerCase();
+  const lowerTarget = target.toLowerCase();
+  const idx = lowerRaw.indexOf(lowerTarget);
+
+  if (idx === -1) {
+    return <>{rawText}</>;
+  }
+
+  const before = rawText.slice(0, idx);
+  const match = rawText.slice(idx, idx + target.length);
+  const after = rawText.slice(idx + target.length);
+
+  return (
+    <>
+      {before}
+      <mark
+        ref={markRef}
+        className="rounded bg-accent-soft px-0.5 text-fg ring-1 ring-accent/50"
+      >
+        {match}
+      </mark>
+      {after}
+    </>
+  );
+}
+
 function DocumentWorkspaceContent() {
   const params = useParams<{ id: string }>();
   const documentId = params.id;
@@ -59,9 +108,13 @@ function DocumentWorkspaceContent() {
   const [bundle, setBundle] = useState<DocumentWorkspaceBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('tasks');
+  const [activeTab, setActiveTab] = useState<RightTab>('tasks');
   const [copied, setCopied] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  // Source pane search & quote highlight
+  const [sourceSearch, setSourceSearch] = useState('');
+  const [activeQuote, setActiveQuote] = useState<string | null>(null);
 
   // Add Task state
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -111,6 +164,14 @@ function DocumentWorkspaceContent() {
       pct: total > 0 ? Math.round((done / total) * 100) : 0,
     };
   }, [bundle]);
+
+  const locateQuote = (quote: string | null | undefined) => {
+    if (!quote) return;
+    setActiveQuote(quote);
+    if (window.innerWidth < 1024) {
+      setActiveTab('source');
+    }
+  };
 
   const handleToggleTask = async (task: TaskRecord) => {
     const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
@@ -210,10 +271,10 @@ function DocumentWorkspaceContent() {
 
   if (loading) {
     return (
-      <AppShell title="Document workspace" subtitle="Loading extracted analysis...">
-        <Card className="h-48 animate-pulse bg-zinc-100 dark:bg-zinc-900">
-          <div />
-        </Card>
+      <AppShell title="Document workspace" fullWidth>
+        <div className="p-6">
+          <div className="h-64 animate-pulse rounded-lg border border-border bg-surface" />
+        </div>
       </AppShell>
     );
   }
@@ -221,16 +282,16 @@ function DocumentWorkspaceContent() {
   if (error || !bundle) {
     return (
       <AppShell title="Document workspace">
-        <Card className="p-8 text-center space-y-3">
+        <Surface className="p-8 text-center space-y-3">
           <p className="text-sm font-medium text-red-600 dark:text-red-400">
             {error ?? 'Document not found.'}
           </p>
           <Link href="/documents">
             <Button variant="secondary" size="sm">
-              Back to all documents
+              Back to documents
             </Button>
           </Link>
-        </Card>
+        </Surface>
       </AppShell>
     );
   }
@@ -241,16 +302,17 @@ function DocumentWorkspaceContent() {
   return (
     <AppShell
       title={doc.title}
-      subtitle={`${doc.category} · ${doc.wordCount} words · ${progress.done}/${progress.total} tasks completed`}
+      subtitle={`${doc.category} · ${doc.wordCount} words`}
+      fullWidth
       actions={
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="secondary" size="sm" onClick={handleCopyChecklist}>
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied' : 'Copy checklist'}
+        <div className="flex items-center gap-1.5">
+          <Button variant="secondary" size="xs" onClick={handleCopyChecklist}>
+            {copied ? <Check className="h-3 w-3 text-accent" /> : <Copy className="h-3 w-3" />}
+            <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
           </Button>
           <Button
             variant="secondary"
-            size="sm"
+            size="xs"
             onClick={() =>
               triggerDownload(
                 `${slug || 'briefdesk'}-tasks.csv`,
@@ -259,12 +321,12 @@ function DocumentWorkspaceContent() {
               )
             }
           >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            CSV
+            <FileSpreadsheet className="h-3 w-3" />
+            <span className="hidden sm:inline">CSV</span>
           </Button>
           <Button
             variant="secondary"
-            size="sm"
+            size="xs"
             onClick={() =>
               triggerDownload(
                 `${slug || 'briefdesk'}-analysis.json`,
@@ -273,452 +335,561 @@ function DocumentWorkspaceContent() {
               )
             }
           >
-            <FileJson className="h-3.5 w-3.5" />
-            JSON
+            <FileJson className="h-3 w-3" />
+            <span className="hidden sm:inline">JSON</span>
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleExportIcs}>
-            <Calendar className="h-3.5 w-3.5" />
-            ICS
+          <Button variant="secondary" size="xs" onClick={handleExportIcs}>
+            <Calendar className="h-3 w-3" />
+            <span className="hidden sm:inline">ICS</span>
           </Button>
         </div>
       }
     >
-      <div className="space-y-6">
-        {statusNotice && (
-          <Card className="border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-            {statusNotice}
-          </Card>
-        )}
-
-        {/* Verification Summary Banner */}
-        {analysis && (
-          <Card className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-emerald-50/40 border-emerald-200/80 dark:bg-emerald-950/20 dark:border-emerald-900/50">
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400 mt-0.5" />
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                  Evidence Verification: {analysis.verificationSummary.verifiedCount} verified ·{' '}
-                  {analysis.verificationSummary.partialCount} partial ·{' '}
-                  {analysis.verificationSummary.needsReviewCount +
-                    analysis.verificationSummary.unverifiedCount}{' '}
-                  needs review
-                </p>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                  {analysis.verificationSummary.disclaimer}
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0 text-right">
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                {progress.pct}% complete
+      <div className="lg:grid lg:grid-cols-12 lg:h-[calc(100vh-53px)]">
+        {/* LEFT PANE: Source Document & Search (Desktop Split Pane) */}
+        <section className="hidden lg:flex lg:col-span-5 lg:flex-col border-r border-border bg-surface overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="h-3.5 w-3.5 text-muted shrink-0" />
+              <span className="truncate text-xs font-semibold text-fg">
+                {doc.fileName || 'Source Document'}
+              </span>
+              <span className="font-mono text-[11px] text-muted shrink-0">
+                {doc.wordCount}w
               </span>
             </div>
-          </Card>
-        )}
+            <div className="relative w-44">
+              <Search className="pointer-events-none absolute left-2 top-1.5 h-3.5 w-3.5 text-muted" />
+              <input
+                id="sourceSearch"
+                name="sourceSearch"
+                type="search"
+                value={sourceSearch}
+                onChange={(e) => {
+                  setActiveQuote(null);
+                  setSourceSearch(e.target.value);
+                }}
+                placeholder="Search source..."
+                className="w-full rounded border border-border bg-bg pl-7 pr-2 py-1 text-[11px] text-fg outline-none focus:border-accent"
+              />
+            </div>
+          </div>
 
-        {/* Workspace Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-zinc-200 dark:border-zinc-800">
-          {(
-            [
-              { id: 'tasks', label: `Action Checklist (${sortedTasks.length})`, icon: CheckSquare },
-              { id: 'brief', label: 'Intelligence Brief', icon: Download },
-              { id: 'qa', label: `Document Q&A (${conversations.length})`, icon: MessageSquareQuote },
-              { id: 'source', label: 'Source Text', icon: ShieldCheck },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
+          {activeQuote && (
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-accent-soft px-4 py-1.5 text-[11px]">
+              <span className="truncate text-fg font-medium">
+                Highlighting cited quotation
+              </span>
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-                }`}
+                onClick={() => setActiveQuote(null)}
+                className="text-accent hover:underline shrink-0 cursor-pointer"
               >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
+                Clear
               </button>
-            );
-          })}
-        </div>
+            </div>
+          )}
 
-        {/* TAB 1: Action Checklist */}
-        {activeTab === 'tasks' && (
-          <div className="space-y-4">
-            <Card className="p-4">
-              <form onSubmit={handleAddTask} className="flex flex-wrap items-center gap-2.5">
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Add a custom action item..."
-                  className="flex-1 min-w-[200px] rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
-                />
-                <select
-                  aria-label="New task priority"
-                  value={newTaskPriority}
-                  onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
-                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-                <input
-                  type="date"
-                  aria-label="New task due date"
-                  value={newTaskDue}
-                  onChange={(e) => setNewTaskDue(e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs outline-none dark:border-zinc-800 dark:bg-zinc-900"
-                />
-                <Button type="submit" size="sm" disabled={addingTask || !newTaskTitle.trim()}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Add task
-                </Button>
-              </form>
-            </Card>
+          <div className="flex-1 overflow-y-auto p-4">
+            <pre className="font-mono text-[12px] leading-relaxed text-fg/90 whitespace-pre-wrap break-words">
+              <HighlightedSourceText
+                rawText={doc.rawText}
+                activeQuote={activeQuote}
+                searchQuery={sourceSearch}
+              />
+            </pre>
+          </div>
+        </section>
 
-            {sortedTasks.length === 0 ? (
-              <Card className="p-8 text-center text-xs text-zinc-500">
-                No tasks extracted for this document yet. Add one above.
-              </Card>
+        {/* RIGHT PANE: Intelligence, Action Items, Ask AI */}
+        <section className="lg:col-span-7 flex flex-col overflow-hidden bg-bg">
+          {/* Verification & Progress Strip */}
+          <div className="border-b border-border bg-surface px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+            {analysis ? (
+              <div className="flex items-center gap-2 text-xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-accent shrink-0" />
+                <span className="font-medium text-fg">
+                  {analysis.verificationSummary.verifiedCount} verified
+                </span>
+                <span className="text-muted">·</span>
+                <span className="text-muted">
+                  {analysis.verificationSummary.partialCount} partial
+                </span>
+                <span className="text-muted">·</span>
+                <span className="text-muted">
+                  {analysis.verificationSummary.needsReviewCount +
+                    analysis.verificationSummary.unverifiedCount}{' '}
+                  review
+                </span>
+              </div>
             ) : (
-              <div className="space-y-2.5">
-                {sortedTasks.map((task) => {
-                  const overdue = isOverdue(task.dueDate, task.status);
-                  const isEditing = editingId === task.id;
-                  return (
-                    <Card key={task.id} className="p-4">
-                      <div className="flex items-start gap-3">
-                        <button
-                          type="button"
-                          aria-label={
-                            task.status === 'completed' ? 'Mark task pending' : 'Mark task completed'
-                          }
-                          onClick={() => handleToggleTask(task)}
-                          className="mt-0.5 text-zinc-400 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
-                        >
-                          {task.status === 'completed' ? (
-                            <CheckSquare className="h-4.5 w-4.5 text-emerald-600" />
-                          ) : (
-                            <Square className="h-4.5 w-4.5" />
-                          )}
-                        </button>
+              <span className="text-xs text-muted">Analysis summary unavailable</span>
+            )}
 
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          {isEditing ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <input
-                                type="text"
-                                value={editTitle}
-                                onChange={(e) => setEditTitle(e.target.value)}
-                                className="flex-1 min-w-[200px] rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                              />
-                              <select
-                                value={editPriority}
-                                onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
-                                className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                              >
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
-                                <option value="urgent">Urgent</option>
-                              </select>
-                              <Button size="sm" onClick={() => handleSaveEdit(task.id)}>
-                                Save
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setEditingId(null)}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <p
-                              className={`text-sm font-medium ${
-                                task.status === 'completed'
-                                  ? 'line-through text-zinc-400'
-                                  : 'text-zinc-900 dark:text-zinc-100'
-                              }`}
-                            >
-                              {task.title}
-                            </p>
-                          )}
+            <div className="flex items-center gap-2.5">
+              <div className="w-24 h-1.5 rounded-full bg-elevated overflow-hidden">
+                <div
+                  className="h-full bg-accent transition-all duration-300"
+                  style={{ width: `${progress.pct}%` }}
+                />
+              </div>
+              <span className="font-mono text-[11px] text-muted">
+                {progress.done}/{progress.total} ({progress.pct}%)
+              </span>
+            </div>
+          </div>
 
-                          {task.description && (
-                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                              {task.description}
-                            </p>
-                          )}
+          {/* Right Pane Tabs */}
+          <div className="flex items-center gap-1 border-b border-border bg-surface px-4 sm:px-6">
+            {(
+              [
+                { id: 'tasks', label: `Action Items (${sortedTasks.length})` },
+                { id: 'overview', label: 'Overview' },
+                { id: 'qa', label: `Ask AI (${conversations.length})` },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`border-b-2 px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-accent text-fg'
+                      : 'border-transparent text-muted hover:text-fg'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setActiveTab('source')}
+              className={`lg:hidden border-b-2 px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                activeTab === 'source'
+                  ? 'border-accent text-fg'
+                  : 'border-transparent text-muted hover:text-fg'
+              }`}
+            >
+              Source
+            </button>
+          </div>
 
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <PriorityBadge priority={task.priority} />
-                            <VerificationBadge status={task.verificationStatus} />
-                            <span
-                              className={`text-[11px] font-medium ${
-                                overdue
-                                  ? 'text-red-600 dark:text-red-400'
-                                  : 'text-zinc-500 dark:text-zinc-400'
-                              }`}
-                            >
-                              {overdue ? 'Overdue · ' : ''}
-                              {task.dueDateLabel || formatDateShort(task.dueDate)}
-                            </span>
-                          </div>
-
-                          {task.sourceQuote && (
-                            <blockquote className="mt-1.5 border-l-2 border-emerald-600/50 pl-2.5 text-[11px] italic text-zinc-500 dark:text-zinc-400">
-                              &ldquo;{task.sourceQuote}&rdquo;
-                            </blockquote>
-                          )}
-                          {task.verificationReason && task.verificationStatus !== 'verified' && (
-                            <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                              Note: {task.verificationReason}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label="Edit task"
-                            onClick={() => {
-                              setEditingId(task.id);
-                              setEditTitle(task.title);
-                              setEditPriority(task.priority);
-                            }}
-                            className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete task"
-                            onClick={() => handleDeleteTask(task.id)}
-                            className="rounded p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                })}
+          {/* Scrollable Pane Body */}
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+            {statusNotice && (
+              <div className="rounded-md border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                {statusNotice}
               </div>
             )}
-          </div>
-        )}
 
-        {/* TAB 2: Intelligence Brief */}
-        {activeTab === 'brief' && analysis && (
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Card className="p-5 space-y-2 lg:col-span-2">
-              <h2 className="text-sm font-semibold">Executive summary</h2>
-              <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                {analysis.executiveSummary}
-              </p>
-            </Card>
+            {/* TAB: Action Items */}
+            {activeTab === 'tasks' && (
+              <div className="space-y-4">
+                <form onSubmit={handleAddTask} className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="newTaskTitle"
+                    name="newTaskTitle"
+                    type="text"
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    placeholder="Add action item..."
+                    className="flex-1 min-w-[180px] rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] text-fg outline-none focus:border-accent"
+                  />
+                  <select
+                    id="newTaskPriority"
+                    name="newTaskPriority"
+                    aria-label="New task priority"
+                    value={newTaskPriority}
+                    onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
+                    className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-fg outline-none"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+                  <input
+                    id="newTaskDue"
+                    name="newTaskDue"
+                    type="date"
+                    aria-label="New task due date"
+                    value={newTaskDue}
+                    onChange={(e) => setNewTaskDue(e.target.value)}
+                    className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-fg outline-none"
+                  />
+                  <Button type="submit" size="sm" disabled={addingTask || !newTaskTitle.trim()}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Add
+                  </Button>
+                </form>
 
-            <Card className="p-5 space-y-3">
-              <h2 className="text-sm font-semibold">Deadlines & important dates</h2>
-              {analysis.deadlines.length === 0 && analysis.importantDates.length === 0 ? (
-                <p className="text-xs text-zinc-500">No explicit dates stated in this document.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {[...analysis.deadlines, ...analysis.importantDates].map((d, i) => (
-                    <li key={i} className="space-y-1 border-b border-zinc-100 pb-2.5 last:border-0 dark:border-zinc-800">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium">{d.label}</span>
-                        <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-                          {d.rawDateText || formatDateShort(d.dateIso)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {d.verificationStatus && <VerificationBadge status={d.verificationStatus} />}
-                      </div>
-                      {d.sourceQuote && (
-                        <p className="text-[11px] italic text-zinc-500">&ldquo;{d.sourceQuote}&rdquo;</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card className="p-5 space-y-3">
-              <h2 className="text-sm font-semibold">Deliverables & submission</h2>
-              {[...analysis.deliverables, ...analysis.submissionInstructions].length === 0 ? (
-                <p className="text-xs text-zinc-500">No explicit deliverables listed.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {[...analysis.deliverables, ...analysis.submissionInstructions].map((item, i) => (
-                    <li key={i} className="space-y-1 border-b border-zinc-100 pb-2.5 last:border-0 dark:border-zinc-800">
-                      <p className="text-xs text-zinc-800 dark:text-zinc-200">{item.text}</p>
-                      {item.verificationStatus && (
-                        <VerificationBadge status={item.verificationStatus} />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card className="p-5 space-y-3">
-              <h2 className="text-sm font-semibold">Eligibility & key information</h2>
-              {[...analysis.eligibilityCriteria, ...analysis.keyInformation].length === 0 ? (
-                <p className="text-xs text-zinc-500">No additional eligibility items extracted.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {[...analysis.eligibilityCriteria, ...analysis.keyInformation].map((item, i) => (
-                    <li key={i} className="space-y-1 border-b border-zinc-100 pb-2.5 last:border-0 dark:border-zinc-800">
-                      <p className="text-xs text-zinc-800 dark:text-zinc-200">{item.text}</p>
-                      {item.verificationStatus && (
-                        <VerificationBadge status={item.verificationStatus} />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card className="p-5 space-y-4">
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold">Verified links in source</h2>
-                {analysis.relevantLinks.length === 0 ? (
-                  <p className="text-xs text-zinc-500">No URLs found in the source document.</p>
+                {sortedTasks.length === 0 ? (
+                  <Surface className="p-8 text-center text-xs text-muted">
+                    No action items extracted for this document yet.
+                  </Surface>
                 ) : (
-                  <ul className="space-y-2">
-                    {analysis.relevantLinks.map((link, i) => (
-                      <li key={i} className="text-xs">
-                        <a
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-400 break-all"
-                        >
-                          {link.url}
-                          <ExternalLink className="h-3 w-3 shrink-0" />
-                        </a>
-                        {link.context && <p className="text-zinc-500">{link.context}</p>}
-                      </li>
-                    ))}
-                  </ul>
+                  <Surface className="divide-y divide-border">
+                    {sortedTasks.map((task) => {
+                      const overdue = isOverdue(task.dueDate, task.status);
+                      const isEditing = editingId === task.id;
+                      return (
+                        <div key={task.id} className="p-3.5 flex items-start gap-3">
+                          <button
+                            type="button"
+                            aria-label={
+                              task.status === 'completed'
+                                ? 'Mark task pending'
+                                : 'Mark task completed'
+                            }
+                            onClick={() => handleToggleTask(task)}
+                            className="mt-0.5 text-muted hover:text-accent cursor-pointer shrink-0"
+                          >
+                            {task.status === 'completed' ? (
+                              <CheckSquare className="h-4 w-4 text-accent" />
+                            ) : (
+                              <Square className="h-4 w-4" />
+                            )}
+                          </button>
+
+                          <div className="flex-1 min-w-0 space-y-1">
+                            {isEditing ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={editTitle}
+                                  onChange={(e) => setEditTitle(e.target.value)}
+                                  className="flex-1 min-w-[180px] rounded border border-border bg-bg px-2.5 py-1 text-[13px] text-fg"
+                                />
+                                <select
+                                  value={editPriority}
+                                  onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                                  className="rounded border border-border bg-bg px-2 py-1 text-xs text-fg"
+                                >
+                                  <option value="low">Low</option>
+                                  <option value="medium">Medium</option>
+                                  <option value="high">High</option>
+                                  <option value="urgent">Urgent</option>
+                                </select>
+                                <Button size="xs" onClick={() => handleSaveEdit(task.id)}>
+                                  Save
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() => setEditingId(null)}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            ) : (
+                              <p
+                                className={`text-[13px] font-medium leading-snug ${
+                                  task.status === 'completed'
+                                    ? 'line-through text-muted'
+                                    : 'text-fg'
+                                }`}
+                              >
+                                {task.title}
+                              </p>
+                            )}
+
+                            {task.description && (
+                              <p className="text-xs text-muted">{task.description}</p>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                              <PriorityBadge priority={task.priority} />
+                              <VerificationBadge status={task.verificationStatus} compact />
+                              <span
+                                className={`font-mono text-[11px] ${
+                                  overdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-muted'
+                                }`}
+                              >
+                                {overdue ? 'Overdue · ' : ''}
+                                {task.dueDateLabel || formatDateShort(task.dueDate)}
+                              </span>
+                              {task.sourceQuote && (
+                                <button
+                                  type="button"
+                                  onClick={() => locateQuote(task.sourceQuote)}
+                                  className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline cursor-pointer"
+                                >
+                                  <LocateFixed className="h-3 w-3" />
+                                  Inspect quote
+                                </button>
+                              )}
+                            </div>
+
+                            {task.sourceQuote && (
+                              <p className="border-l-2 border-border pl-2.5 text-[11px] text-muted italic">
+                                &ldquo;{task.sourceQuote}&rdquo;
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              aria-label="Edit task"
+                              onClick={() => {
+                                setEditingId(task.id);
+                                setEditTitle(task.title);
+                                setEditPriority(task.priority);
+                              }}
+                              className="rounded p-1.5 text-muted hover:bg-elevated hover:text-fg cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="Delete task"
+                              onClick={() => handleDeleteTask(task.id)}
+                              className="rounded p-1.5 text-muted hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </Surface>
                 )}
               </div>
+            )}
 
-              {analysis.ambiguousRequirements.length > 0 && (
-                <div className="space-y-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                  <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400">
-                    <AlertTriangle className="h-4 w-4" />
-                    Ambiguous requirements
+            {/* TAB: Overview */}
+            {activeTab === 'overview' && analysis && (
+              <div className="space-y-5">
+                <div className="space-y-1.5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Executive Summary
                   </h2>
-                  <ul className="space-y-2">
-                    {analysis.ambiguousRequirements.map((amb, i) => (
-                      <li key={i} className="rounded-lg bg-amber-50/70 p-2.5 text-xs dark:bg-amber-950/30">
-                        <p className="font-medium text-zinc-900 dark:text-zinc-100">{amb.item}</p>
-                        <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{amb.reason}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <Surface className="p-4 text-[13px] leading-relaxed text-fg">
+                    {analysis.executiveSummary}
+                  </Surface>
                 </div>
-              )}
-            </Card>
-          </div>
-        )}
 
-        {/* TAB 3: Document Q&A */}
-        {activeTab === 'qa' && (
-          <div className="space-y-4">
-            <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm font-semibold">Grounded Document Q&A</h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Answers are restricted to the uploaded document and include verified source
-                    quotations.
-                  </p>
+                <div className="space-y-1.5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Deadlines &amp; Important Dates
+                  </h2>
+                  <Surface className="divide-y divide-border">
+                    {analysis.deadlines.length === 0 && analysis.importantDates.length === 0 ? (
+                      <p className="p-4 text-xs text-muted">
+                        No explicit dates stated in this document.
+                      </p>
+                    ) : (
+                      [...analysis.deadlines, ...analysis.importantDates].map((d, i) => (
+                        <div key={i} className="p-3.5 flex items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-[13px] font-medium text-fg">{d.label}</p>
+                            {d.sourceQuote && (
+                              <button
+                                type="button"
+                                onClick={() => locateQuote(d.sourceQuote)}
+                                className="text-left text-[11px] italic text-muted hover:text-accent cursor-pointer"
+                              >
+                                &ldquo;{d.sourceQuote}&rdquo;
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            <span className="font-mono text-xs text-fg">
+                              {d.rawDateText || formatDateShort(d.dateIso)}
+                            </span>
+                            {d.verificationStatus && (
+                              <VerificationBadge status={d.verificationStatus} compact />
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </Surface>
                 </div>
-              </div>
 
-              <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                {conversations.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-zinc-200 p-6 text-center text-xs text-zinc-500 dark:border-zinc-800">
-                    Ask a question about eligibility, deadlines, deliverables, or submission rules.
-                  </div>
-                ) : (
-                  conversations.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`rounded-xl p-3.5 text-sm ${
-                        msg.role === 'user'
-                          ? 'ml-8 bg-emerald-700 text-white dark:bg-emerald-800'
-                          : 'mr-8 border border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100'
-                      }`}
-                    >
-                      <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                      {msg.role === 'assistant' && msg.insufficientContext && (
-                        <p className="mt-2 inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                          <AlertTriangle className="h-3 w-3" />
-                          Insufficient context in document
-                        </p>
-                      )}
-                      {msg.role === 'assistant' && msg.citations.length > 0 && (
-                        <div className="mt-2.5 space-y-1.5 border-t border-zinc-200/80 pt-2 dark:border-zinc-800">
-                          <p className="text-[11px] font-medium text-zinc-500">
-                            Supporting quotations:
-                          </p>
-                          {msg.citations.map((c, idx) => (
-                            <div key={idx} className="space-y-1">
-                              <p className="text-xs italic text-zinc-600 dark:text-zinc-400">
-                                &ldquo;{c.quote}&rdquo;
-                              </p>
-                              <VerificationBadge status={c.verificationStatus} />
+                {[
+                  {
+                    title: 'Deliverables & Submission',
+                    items: [...analysis.deliverables, ...analysis.submissionInstructions],
+                  },
+                  {
+                    title: 'Eligibility & Key Requirements',
+                    items: [...analysis.eligibilityCriteria, ...analysis.keyInformation],
+                  },
+                ].map(
+                  (section) =>
+                    section.items.length > 0 && (
+                      <div key={section.title} className="space-y-1.5">
+                        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                          {section.title}
+                        </h2>
+                        <Surface className="divide-y divide-border">
+                          {section.items.map((item, i) => (
+                            <div key={i} className="p-3.5 space-y-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-[13px] text-fg">{item.text}</p>
+                                {item.verificationStatus && (
+                                  <VerificationBadge status={item.verificationStatus} compact />
+                                )}
+                              </div>
+                              {item.sourceQuote && (
+                                <button
+                                  type="button"
+                                  onClick={() => locateQuote(item.sourceQuote)}
+                                  className="text-left text-[11px] italic text-muted hover:text-accent cursor-pointer"
+                                >
+                                  &ldquo;{item.sourceQuote}&rdquo;
+                                </button>
+                              )}
                             </div>
                           ))}
+                        </Surface>
+                      </div>
+                    )
+                )}
+
+                {analysis.relevantLinks.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      Verified Links
+                    </h2>
+                    <Surface className="divide-y divide-border">
+                      {analysis.relevantLinks.map((link, i) => (
+                        <div key={i} className="p-3.5 text-xs space-y-0.5">
+                          <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-accent hover:underline break-all"
+                          >
+                            {link.url}
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                          {link.context && <p className="text-muted">{link.context}</p>}
                         </div>
-                      )}
-                    </div>
-                  ))
+                      ))}
+                    </Surface>
+                  </div>
+                )}
+
+                {analysis.ambiguousRequirements.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      Ambiguous Requirements
+                    </h2>
+                    <Surface className="divide-y divide-border">
+                      {analysis.ambiguousRequirements.map((amb, i) => (
+                        <div key={i} className="p-3.5 text-xs space-y-0.5">
+                          <p className="font-medium text-fg">{amb.item}</p>
+                          <p className="text-muted">{amb.reason}</p>
+                        </div>
+                      ))}
+                    </Surface>
+                  </div>
                 )}
               </div>
+            )}
 
-              <form onSubmit={handleAskQuestion} className="flex items-center gap-2 pt-2">
-                <input
-                  type="text"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Ask a question about this document..."
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
-                />
-                <Button type="submit" disabled={askingQa || question.trim().length < 2}>
-                  {askingQa ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  Ask
-                </Button>
-              </form>
-            </Card>
+            {/* TAB: Ask AI */}
+            {activeTab === 'qa' && (
+              <div className="space-y-4">
+                <Surface className="p-4 space-y-4">
+                  <div className="border-b border-border pb-2.5">
+                    <h2 className="text-[13px] font-semibold text-fg">
+                      Grounded Document Q&amp;A
+                    </h2>
+                    <p className="text-xs text-muted">
+                      Answers are restricted to the uploaded document and cite verifiable quotes.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                    {conversations.length === 0 ? (
+                      <div className="rounded-md border border-dashed border-border p-6 text-center text-xs text-muted">
+                        Ask about eligibility, submission rules, deliverables, or deadlines.
+                      </div>
+                    ) : (
+                      conversations.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className={`rounded-md p-3 text-[13px] ${
+                            msg.role === 'user'
+                              ? 'bg-elevated text-fg font-medium'
+                              : 'border border-border bg-bg text-fg'
+                          }`}
+                        >
+                          <p className="text-[10px] font-mono uppercase tracking-wider text-muted mb-1">
+                            {msg.role === 'user' ? 'Question' : 'Grounded Answer'}
+                          </p>
+                          <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                          {msg.role === 'assistant' && msg.insufficientContext && (
+                            <p className="mt-2 inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                              <AlertTriangle className="h-3 w-3" />
+                              Insufficient context in document
+                            </p>
+                          )}
+                          {msg.role === 'assistant' && msg.citations.length > 0 && (
+                            <div className="mt-2.5 space-y-1.5 border-t border-border pt-2">
+                              {msg.citations.map((c, idx) => (
+                                <div key={idx} className="flex items-start justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => locateQuote(c.quote)}
+                                    className="text-left text-[11px] italic text-muted hover:text-accent cursor-pointer"
+                                  >
+                                    &ldquo;{c.quote}&rdquo;
+                                  </button>
+                                  <VerificationBadge status={c.verificationStatus} compact />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <form onSubmit={handleAskQuestion} className="flex items-center gap-2 pt-1">
+                    <input
+                      id="qaQuestion"
+                      name="qaQuestion"
+                      type="text"
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      placeholder="Ask a question about this document..."
+                      className="flex-1 rounded-md border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-accent"
+                    />
+                    <Button type="submit" disabled={askingQa || question.trim().length < 2}>
+                      {askingQa ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      Ask
+                    </Button>
+                  </form>
+                </Surface>
+              </div>
+            )}
+
+            {/* TAB: Source Text (Mobile fallback) */}
+            {activeTab === 'source' && (
+              <Surface className="p-4 lg:hidden">
+                <pre className="font-mono text-xs leading-relaxed text-fg/90 whitespace-pre-wrap break-words">
+                  <HighlightedSourceText
+                    rawText={doc.rawText}
+                    activeQuote={activeQuote}
+                    searchQuery={sourceSearch}
+                  />
+                </pre>
+              </Surface>
+            )}
           </div>
-        )}
-
-        {/* TAB 4: Source Text */}
-        {activeTab === 'source' && (
-          <Card className="p-5">
-            <h2 className="mb-3 text-sm font-semibold">Extracted document text</h2>
-            <pre className="max-h-[540px] overflow-auto rounded-lg bg-zinc-50 p-4 font-mono text-xs leading-relaxed text-zinc-700 whitespace-pre-wrap dark:bg-zinc-900 dark:text-zinc-300">
-              {doc.rawText}
-            </pre>
-          </Card>
-        )}
+        </section>
       </div>
     </AppShell>
   );
@@ -728,8 +899,8 @@ export default function DocumentWorkspacePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 p-8">
-          <div className="mx-auto max-w-4xl h-48 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-900" />
+        <div className="min-h-screen bg-bg p-8">
+          <div className="mx-auto max-w-5xl h-48 animate-pulse rounded-lg border border-border bg-surface" />
         </div>
       }
     >

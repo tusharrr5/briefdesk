@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, FilePlus2, FileText, Search, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Button, Card } from '@/components/ui/primitives';
+import { Button, Surface } from '@/components/ui/primitives';
 import { deleteDocumentById, fetchAllDocumentsAndTasks } from '@/lib/client-store';
 import type { DocumentRecord, TaskRecord } from '@/lib/types';
 import { formatBytes, formatDateShort } from '@/lib/utils';
@@ -57,27 +57,27 @@ export default function AllDocumentsPage() {
 
   return (
     <AppShell
-      title="All documents"
+      title="Documents"
       subtitle="Search, review, and manage your uploaded briefs"
       actions={
         <Link href="/upload">
           <Button size="sm">
-            <FilePlus2 className="h-4 w-4" />
-            Upload brief
+            <FilePlus2 className="h-3.5 w-3.5" />
+            New Document
           </Button>
         </Link>
       }
     >
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by title, filename, or category..."
-              className="w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+              className="w-full rounded-md border border-border bg-surface pl-8 pr-3 py-1.5 text-[13px] text-fg outline-none focus:border-accent"
             />
           </div>
 
@@ -85,7 +85,7 @@ export default function AllDocumentsPage() {
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-fg outline-none"
           >
             {categories.map((cat) => (
               <option key={cat} value={cat}>
@@ -96,69 +96,73 @@ export default function AllDocumentsPage() {
         </div>
 
         {loading ? (
-          <Card className="h-40 animate-pulse bg-zinc-100 dark:bg-zinc-900">
-            <div />
-          </Card>
+          <div className="h-44 animate-pulse rounded-lg border border-border bg-surface" />
         ) : filtered.length === 0 ? (
-          <Card className="p-10 text-center">
-            <FileText className="mx-auto h-8 w-8 text-zinc-400" />
-            <p className="mt-3 text-sm font-medium">No matching documents</p>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <Surface className="p-10 text-center space-y-2">
+            <FileText className="mx-auto h-6 w-6 text-muted" />
+            <p className="text-sm font-medium text-fg">No matching documents</p>
+            <p className="text-xs text-muted">
               Upload a PDF, TXT file, or paste text to get started.
             </p>
-            <Link href="/upload" className="mt-4 inline-block">
-              <Button size="sm">Upload brief</Button>
+            <Link href="/upload" className="inline-block pt-1">
+              <Button size="sm">New Document</Button>
             </Link>
-          </Card>
+          </Surface>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {filtered.map((doc) => {
-              const docTasks = tasks.filter((t) => t.documentId === doc.id);
-              const doneCount = docTasks.filter((t) => t.status === 'completed').length;
-              return (
-                <Card key={doc.id} className="p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        {doc.category}
-                      </span>
-                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+          <Surface className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-border text-[11px] font-medium text-muted">
+                  <th className="px-4 py-2.5 font-medium">Title</th>
+                  <th className="px-3 py-2.5 font-medium">Category</th>
+                  <th className="hidden sm:table-cell px-3 py-2.5 font-medium">Source</th>
+                  <th className="px-3 py-2.5 font-medium">Tasks</th>
+                  <th className="hidden md:table-cell px-3 py-2.5 font-medium">Created</th>
+                  <th className="w-14 px-3 py-2.5 text-right font-medium" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filtered.map((doc) => {
+                  const docTasks = tasks.filter((t) => t.documentId === doc.id);
+                  const doneCount = docTasks.filter((t) => t.status === 'completed').length;
+                  return (
+                    <tr key={doc.id} className="hover:bg-elevated/40 transition-colors">
+                      <td className="px-4 py-2.5 font-medium text-fg">
+                        <Link
+                          href={`/documents/${doc.id}`}
+                          className="inline-flex items-center gap-1.5 hover:text-accent"
+                        >
+                          <span className="truncate max-w-[300px]">{doc.title}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-muted shrink-0" />
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-muted">{doc.category}</td>
+                      <td className="hidden sm:table-cell px-3 py-2.5 font-mono text-[11px] text-muted">
+                        {doc.sourceType.toUpperCase()} · {formatBytes(doc.fileSizeBytes)}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-muted">
+                        {doneCount}/{docTasks.length}
+                      </td>
+                      <td className="hidden md:table-cell px-3 py-2.5 font-mono text-xs text-muted">
                         {formatDateShort(doc.createdAt)}
-                      </span>
-                    </div>
-                    <Link
-                      href={`/documents/${doc.id}`}
-                      className="block text-base font-semibold tracking-tight hover:text-emerald-700 dark:hover:text-emerald-400"
-                    >
-                      {doc.title}
-                    </Link>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {doc.sourceType.toUpperCase()} · {formatBytes(doc.fileSizeBytes)} ·{' '}
-                      {doc.wordCount} words · {doneCount}/{docTasks.length} tasks done
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                    <Link href={`/documents/${doc.id}`}>
-                      <Button variant="secondary" size="sm">
-                        Open workspace
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Button>
-                    </Link>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${doc.title}`}
-                      disabled={deletingId === doc.id}
-                      onClick={() => handleDelete(doc.id)}
-                      className="rounded-lg p-2 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <button
+                          type="button"
+                          aria-label={`Delete ${doc.title}`}
+                          disabled={deletingId === doc.id}
+                          onClick={() => handleDelete(doc.id)}
+                          className="rounded p-1 text-muted hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Surface>
         )}
       </div>
     </AppShell>

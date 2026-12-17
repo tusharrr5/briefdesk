@@ -4,20 +4,20 @@ import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  Check,
   FileCheck2,
-  FileText,
   Loader2,
-  Sparkles,
   UploadCloud,
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Button, Card } from '@/components/ui/primitives';
+import { Button, Surface } from '@/components/ui/primitives';
 import { formatBytes } from '@/lib/utils';
 import { isDemoModeClient, loadDemoBundles, saveDemoBundles } from '@/lib/client-store';
 import type { DocumentWorkspaceBundle } from '@/lib/types';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+type ProcessingStage = 'idle' | 'uploading' | 'analyzing' | 'redirecting';
 
 export default function UploadPage() {
   const router = useRouter();
@@ -28,9 +28,10 @@ export default function UploadPage() {
   const [pastedText, setPastedText] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [dragActive, setDragActive] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [stageLabel, setStageLabel] = useState('');
+  const [stage, setStage] = useState<ProcessingStage>('idle');
   const [error, setError] = useState<string | null>(null);
+
+  const submitting = stage !== 'idle';
 
   const validateAndSelectFile = (file: File) => {
     setError(null);
@@ -79,10 +80,8 @@ export default function UploadPage() {
       return;
     }
 
-    setSubmitting(true);
-    setStageLabel('Extracting text and running AI intelligence engine...');
-
     try {
+      setStage('uploading');
       const formData = new FormData();
       if (customTitle.trim()) formData.append('title', customTitle.trim());
       if (mode === 'file' && selectedFile) {
@@ -91,6 +90,7 @@ export default function UploadPage() {
         formData.append('pastedText', pastedText);
       }
 
+      setStage('analyzing');
       const res = await fetch('/api/documents/analyze', {
         method: 'POST',
         body: formData,
@@ -107,63 +107,63 @@ export default function UploadPage() {
         saveDemoBundles([bundle, ...existing]);
       }
 
-      setStageLabel('Opening verified workspace...');
+      setStage('redirecting');
       router.push(`/documents/${bundle.document.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to analyze document.');
-    } finally {
-      setSubmitting(false);
-      setStageLabel('');
+      setStage('idle');
     }
   };
 
   return (
     <AppShell
-      title="Upload brief"
-      subtitle="Ingest a PDF, TXT file, or pasted document to extract verified tasks and deadlines"
+      title="New Document"
+      subtitle="Upload a PDF, TXT file, or paste text to extract verified tasks and deadlines"
     >
-      <div className="mx-auto max-w-2xl space-y-6">
-        <Card className="p-6">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <Surface className="p-5 sm:p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Source Tabs */}
-            <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-900">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('file');
-                  setError(null);
-                }}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  mode === 'file'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-                }`}
-              >
-                Upload PDF / TXT
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('text');
-                  setError(null);
-                }}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  mode === 'text'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
-                }`}
-              >
-                Paste text
-              </button>
+            {/* Mode Switcher */}
+            <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
+              <div className="inline-flex rounded-md border border-border bg-bg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('file');
+                    setError(null);
+                  }}
+                  className={`rounded px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    mode === 'file'
+                      ? 'bg-surface text-fg border border-border/60'
+                      : 'text-muted hover:text-fg'
+                  }`}
+                >
+                  Upload file
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('text');
+                    setError(null);
+                  }}
+                  className={`rounded px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    mode === 'text'
+                      ? 'bg-surface text-fg border border-border/60'
+                      : 'text-muted hover:text-fg'
+                  }`}
+                >
+                  Paste text
+                </button>
+              </div>
+              <span className="text-[11px] font-mono text-muted">
+                PDF / TXT · Max 10 MB
+              </span>
             </div>
 
             {/* Optional Custom Title */}
             <div className="space-y-1.5">
-              <label
-                htmlFor="customTitle"
-                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-              >
-                Document title (optional — auto-detected if left blank)
+              <label htmlFor="customTitle" className="block text-xs font-medium text-fg">
+                Document title <span className="text-muted font-normal">(optional)</span>
               </label>
               <input
                 id="customTitle"
@@ -171,7 +171,7 @@ export default function UploadPage() {
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
                 placeholder="e.g., CS401 Final Project Rubric"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-accent"
               />
             </div>
 
@@ -185,18 +185,18 @@ export default function UploadPage() {
                   onDragLeave={() => setDragActive(false)}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors cursor-pointer ${
+                  className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-center transition-colors cursor-pointer ${
                     dragActive
-                      ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20'
-                      : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-border hover:border-muted bg-bg/50'
                   }`}
                 >
-                  <UploadCloud className="h-8 w-8 text-zinc-400" />
-                  <p className="mt-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                    Drag and drop your file here, or click to browse
+                  <UploadCloud className="h-7 w-7 text-muted" />
+                  <p className="mt-3 text-[13px] font-medium text-fg">
+                    Drop your document here, or click to browse
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Supports PDF (.pdf) and Plain Text (.txt) up to 10 MB
+                  <p className="mt-1 text-xs text-muted">
+                    Text-based PDF (.pdf) or Plain Text (.txt) up to 10 MB
                   </p>
                   <input
                     ref={fileInputRef}
@@ -211,14 +211,14 @@ export default function UploadPage() {
                 </div>
 
                 {selectedFile && (
-                  <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <div className="flex items-center justify-between rounded-md border border-border bg-elevated/60 px-3 py-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <FileCheck2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                      <FileCheck2 className="h-4 w-4 shrink-0 text-accent" />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        <p className="truncate text-xs font-medium text-fg">
                           {selectedFile.name}
                         </p>
-                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <p className="text-[11px] font-mono text-muted">
                           {formatBytes(selectedFile.size)}
                         </p>
                       </div>
@@ -227,7 +227,7 @@ export default function UploadPage() {
                       type="button"
                       aria-label="Remove selected file"
                       onClick={() => setSelectedFile(null)}
-                      className="rounded p-1 text-zinc-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer"
+                      className="rounded p-1 text-muted hover:bg-elevated hover:text-fg cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -236,11 +236,8 @@ export default function UploadPage() {
               </div>
             ) : (
               <div className="space-y-1.5">
-                <label
-                  htmlFor="pastedText"
-                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                >
-                  Paste document text
+                <label htmlFor="pastedText" className="block text-xs font-medium text-fg">
+                  Document text
                 </label>
                 <textarea
                   id="pastedText"
@@ -248,48 +245,66 @@ export default function UploadPage() {
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
                   placeholder="Paste an assignment brief, college notice, hackathon rules, or internship description..."
-                  className="w-full rounded-lg border border-zinc-200 bg-white p-3 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900 font-mono text-xs leading-relaxed"
+                  className="w-full rounded-md border border-border bg-bg p-3 font-mono text-xs leading-relaxed text-fg outline-none focus:border-accent"
                 />
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {pastedText.trim().length} characters
+                <p className="text-[11px] font-mono text-muted">
+                  {pastedText.trim().length} / 20 min characters
                 </p>
               </div>
             )}
 
             {error && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+              <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50/70 p-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                <FileText className="h-3.5 w-3.5" />
-                <span>Deterministic quote verification runs automatically</span>
+            {/* Real Multi-Stage Processing Indicator */}
+            {submitting && (
+              <div className="rounded-md border border-border bg-elevated/50 p-3 space-y-2 text-xs">
+                <div className="flex items-center gap-2">
+                  {stage === 'uploading' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5 text-accent" />
+                  )}
+                  <span className={stage === 'uploading' ? 'text-fg font-medium' : 'text-muted'}>
+                    1. Validating &amp; uploading document
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {stage === 'analyzing' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                  ) : stage === 'redirecting' ? (
+                    <Check className="h-3.5 w-3.5 text-accent" />
+                  ) : (
+                    <span className="h-3.5 w-3.5 rounded-full border border-border inline-block" />
+                  )}
+                  <span className={stage === 'analyzing' ? 'text-fg font-medium' : 'text-muted'}>
+                    2. Parsing text, running AI extraction &amp; verifying quotations
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {stage === 'redirecting' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                  ) : (
+                    <span className="h-3.5 w-3.5 rounded-full border border-border inline-block" />
+                  )}
+                  <span className={stage === 'redirecting' ? 'text-fg font-medium' : 'text-muted'}>
+                    3. Opening verified workspace
+                  </span>
+                </div>
               </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
               <Button type="submit" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Extract Action Plan
-                  </>
-                )}
+                {submitting ? 'Processing...' : 'Extract Action Plan'}
               </Button>
             </div>
-
-            {submitting && stageLabel && (
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-                {stageLabel}
-              </p>
-            )}
           </form>
-        </Card>
+        </Surface>
       </div>
     </AppShell>
   );

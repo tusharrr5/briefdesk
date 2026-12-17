@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, Shield, XCircle } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
-import { Button, Card } from '@/components/ui/primitives';
+import { Button, Surface } from '@/components/ui/primitives';
 import { useTheme, type ThemeMode } from '@/components/theme-provider';
 import { isDemoModeClient, resetDemoBundles } from '@/lib/client-store';
 
@@ -35,15 +35,15 @@ export default function SettingsPage() {
 
   const handleResetDemo = () => {
     resetDemoBundles();
-    setResetMsg('Demo workspace reset to initial sample briefs.');
+    setResetMsg('Demo workspace reset to initial sample documents.');
     setTimeout(() => setResetMsg(null), 3000);
   };
 
   return (
-    <AppShell title="Settings" subtitle="Appearance, workspace mode, and backend integration status">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <Card className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Appearance</h2>
+    <AppShell title="Settings" subtitle="Appearance, workspace mode, and service status">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <Surface className="p-5 space-y-3">
+          <h2 className="text-[13px] font-semibold text-fg">Appearance</h2>
           <div className="flex flex-wrap gap-2">
             {(['light', 'dark', 'system'] as ThemeMode[]).map((mode) => (
               <Button
@@ -57,69 +57,69 @@ export default function SettingsPage() {
               </Button>
             ))}
           </div>
-        </Card>
+        </Surface>
 
-        <Card className="p-5 space-y-4">
+        <Surface className="p-5 space-y-3.5">
           <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-            <h2 className="text-sm font-semibold">Environment & service status</h2>
+            <Shield className="h-4 w-4 text-accent" />
+            <h2 className="text-[13px] font-semibold text-fg">Service &amp; environment status</h2>
           </div>
 
           {caps ? (
-            <ul className="space-y-2.5 text-xs">
-              <li className="flex items-center justify-between">
-                <span>Supabase Auth & PostgreSQL</span>
-                <span className="inline-flex items-center gap-1 font-medium">
+            <div className="divide-y divide-border text-xs">
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-muted">Supabase Auth &amp; PostgreSQL</span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-fg">
                   {caps.supabaseConfigured ? (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Configured
+                      <CheckCircle2 className="h-3.5 w-3.5 text-accent" /> Configured
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-3.5 w-3.5 text-zinc-400" /> Not configured
+                      <XCircle className="h-3.5 w-3.5 text-muted" /> Not configured
                     </>
                   )}
                 </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span>Google Gemini API</span>
-                <span className="inline-flex items-center gap-1 font-medium">
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-muted">Google Gemini API</span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-fg">
                   {caps.geminiConfigured ? (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Configured (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-accent" /> Configured (
                       {caps.geminiModel})
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-3.5 w-3.5 text-zinc-400" /> Not configured
+                      <XCircle className="h-3.5 w-3.5 text-muted" /> Not configured
                     </>
                   )}
                 </span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span>Current session mode</span>
-                <span className="font-medium">
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-muted">Session mode</span>
+                <span className="font-medium text-fg">
                   {isDemo ? 'Demo Mode (Browser LocalStorage)' : 'Authenticated Cloud Session'}
                 </span>
-              </li>
-            </ul>
+              </div>
+            </div>
           ) : (
-            <p className="text-xs text-zinc-500">Checking backend health...</p>
+            <p className="text-xs text-muted">Checking service health...</p>
           )}
-        </Card>
+        </Surface>
 
         {isDemo && (
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold">Demo workspace data</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <Surface className="p-5 space-y-3">
+            <h2 className="text-[13px] font-semibold text-fg">Demo workspace data</h2>
+            <p className="text-xs text-muted">
               Restore the default Buildathon 2026 and Veridian Systems sample documents.
             </p>
             <Button variant="secondary" size="sm" onClick={handleResetDemo}>
               <RefreshCw className="h-3.5 w-3.5" />
               Reset demo data
             </Button>
-            {resetMsg && <p className="text-xs text-emerald-700 dark:text-emerald-400">{resetMsg}</p>}
-          </Card>
+            {resetMsg && <p className="text-xs text-accent">{resetMsg}</p>}
+          </Surface>
         )}
       </div>
     </AppShell>

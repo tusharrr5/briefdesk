@@ -5,16 +5,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  FileSearch,
+  Check,
   FileText,
-  MessageSquareQuote,
+  ListChecks,
   Moon,
   ShieldCheck,
   Sun,
 } from 'lucide-react';
-import { Button, Card } from '@/components/ui/primitives';
+import { BriefdeskLogo } from '@/components/brand-logo';
+import { Button, Surface } from '@/components/ui/primitives';
 import { useTheme } from '@/components/theme-provider';
 import { enableDemoCookie } from '@/lib/client-store';
 
@@ -34,23 +33,20 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-      {/* Top Bar */}
-      <header className="border-b border-zinc-200 bg-white/80 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-950/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white font-semibold text-sm">
-              B
-            </div>
-            <span className="text-base font-semibold tracking-tight">Briefdesk</span>
+    <div className="min-h-screen flex flex-col bg-bg text-fg">
+      {/* Minimal Navigation */}
+      <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur-xs">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link href="/">
+            <BriefdeskLogo />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label="Toggle theme"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 cursor-pointer"
+              className="rounded-md p-2 text-muted hover:bg-elevated hover:text-fg cursor-pointer"
             >
               {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -60,137 +56,173 @@ export default function LandingPage() {
               </Button>
             </Link>
             <Link href="/signup">
-              <Button size="sm">Get started</Button>
+              <Button size="sm">Get Started</Button>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Evidence-verified document intelligence
-            </div>
-
-            <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl leading-[1.12]">
-              From information to action.
+        {/* Hero Section */}
+        <section className="mx-auto max-w-5xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16">
+          <div className="max-w-2xl space-y-5">
+            <h1 className="text-3xl font-semibold tracking-[-0.025em] text-fg sm:text-[44px] sm:leading-[1.12]">
+              Turn documents into decisions.
             </h1>
-
-            <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl">
-              Upload an assignment rubric, hackathon brief, college notice, or internship
-              description. Briefdesk extracts structured tasks, deadlines, and deliverables—and
-              deterministically verifies every quotation against the source document.
+            <p className="text-base text-muted sm:text-[17px] leading-relaxed">
+              Extract deadlines, understand requirements, and turn any document into a clear action
+              plan.
             </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button size="lg" onClick={handleTryDemo} disabled={enteringDemo}>
-                {enteringDemo ? 'Opening Demo Workspace...' : 'Launch Interactive Demo'}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Link href="/login">
-                <Button variant="secondary" size="lg">
-                  Sign in to Cloud Workspace
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link href="/signup">
+                <Button size="lg">
+                  Get Started
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={handleTryDemo}
+                disabled={enteringDemo}
+              >
+                {enteringDemo ? 'Opening Demo...' : 'Try Demo'}
+              </Button>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Demo Mode runs immediately in your browser with sample briefs. Sign in with Supabase
-              for persistent PostgreSQL storage.
-            </p>
+          </div>
+
+          {/* Product Preview Frame */}
+          <div className="mt-12 overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex items-center gap-1.5 border-b border-border bg-elevated/60 px-3.5 py-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-border" />
+              <span className="h-2.5 w-2.5 rounded-full bg-border" />
+              <span className="h-2.5 w-2.5 rounded-full bg-border" />
+              <span className="ml-2 text-[11px] font-mono text-muted">
+                briefdesk / documents / workspace
+              </span>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/preview-workspace.png"
+              alt="Briefdesk split-pane document analysis workspace"
+              className="w-full h-auto block"
+            />
           </div>
         </section>
 
-        {/* Core Workflow Pillars */}
-        <section className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950/50">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        {/* Three-Step Workflow */}
+        <section className="border-t border-border bg-surface">
+          <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
             <div className="mb-8">
-              <h2 className="text-xl font-semibold tracking-tight">
-                Built for accuracy over guesswork
-              </h2>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Designed for students, hackathon teams, applicants, and freelancers who cannot
-                afford missed deadlines or hallucinated requirements.
+              <h2 className="text-lg font-semibold tracking-[-0.015em]">How Briefdesk works</h2>
+              <p className="mt-1 text-sm text-muted">
+                A structured pipeline from raw PDFs and notices to verified execution.
               </p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <FileText className="h-4 w-4" />
+            <div className="grid gap-6 sm:grid-cols-3">
+              <div className="space-y-2 border-t border-border pt-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-accent">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>01 / INGEST</span>
                 </div>
-                <h3 className="text-sm font-semibold">PDF, TXT & Text Ingestion</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Server-side PDF parsing and schema-validated Gemini extraction convert dense
-                  briefs into structured summaries, eligibility rules, and deliverables.
+                <h3 className="text-sm font-semibold">Upload PDF, TXT, or paste text</h3>
+                <p className="text-[13px] text-muted leading-relaxed">
+                  Server-side parsing extracts clean text from assignments, hackathon briefs,
+                  notices, and internship descriptions.
                 </p>
-              </Card>
+              </div>
 
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <FileSearch className="h-4 w-4" />
+              <div className="space-y-2 border-t border-border pt-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-accent">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>02 / VERIFY</span>
                 </div>
-                <h3 className="text-sm font-semibold">Evidence Verification Engine</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Every extracted task and deadline is matched deterministically against the source
-                  text. Unsupported quotes or ungrounded dates are flagged for review.
+                <h3 className="text-sm font-semibold">Deterministic quote verification</h3>
+                <p className="text-[13px] text-muted leading-relaxed">
+                  Every extracted task and deadline is matched against the source document.
+                  Ungrounded dates are cleared rather than guessed.
                 </p>
-              </Card>
+              </div>
 
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4" />
+              <div className="space-y-2 border-t border-border pt-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-accent">
+                  <ListChecks className="h-3.5 w-3.5" />
+                  <span>03 / ACT</span>
                 </div>
-                <h3 className="text-sm font-semibold">Actionable Task Workspace</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Manage priorities, completion status, overdue indicators, and document checklists
-                  backed by PostgreSQL Row-Level Security.
+                <h3 className="text-sm font-semibold">Manage tasks &amp; export</h3>
+                <p className="text-[13px] text-muted leading-relaxed">
+                  Track priorities, ask citation-backed Q&amp;A questions, and export to ICS
+                  calendars, CSV, or JSON.
                 </p>
-              </Card>
+              </div>
+            </div>
+          </div>
+        </section>
 
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <MessageSquareQuote className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-semibold">Grounded Document Q&A</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Ask follow-up questions with prompt-injection boundaries, verified citations, and
-                  explicit insufficient-context reporting.
+        {/* Evidence Verification Showcase */}
+        <section className="border-t border-border">
+          <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
+            <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+              <div className="space-y-3">
+                <p className="text-xs font-mono uppercase tracking-wider text-accent">
+                  Evidence Verification Engine
                 </p>
-              </Card>
+                <h2 className="text-xl font-semibold tracking-[-0.015em]">
+                  Never act on a hallucinated deadline.
+                </h2>
+                <p className="text-sm text-muted leading-relaxed">
+                  Briefdesk separates semantic extraction from deterministic verification. Each
+                  extracted obligation carries its verbatim source quotation and verification status,
+                  and can be inspected side-by-side against the original text.
+                </p>
+                <ul className="space-y-2 pt-2 text-[13px] text-fg">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-accent shrink-0" />
+                    Normalized substring and token-overlap matching
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-accent shrink-0" />
+                    Automatic clearing of ungrounded ISO dates
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-accent shrink-0" />
+                    Prompt-injection boundaries on uploaded document text
+                  </li>
+                </ul>
+              </div>
 
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <CalendarClock className="h-4 w-4" />
+              <Surface className="p-5 space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-border pb-2.5 text-muted">
+                  <span>verification.ts</span>
+                  <span className="text-accent">deterministic check</span>
                 </div>
-                <h3 className="text-sm font-semibold">ICS, CSV & JSON Exports</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Export dated tasks directly into calendar `.ics` files, download CSV/JSON
-                  reports, or copy structured checklists in one click.
-                </p>
-              </Card>
-
-              <Card className="p-5 space-y-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <ShieldCheck className="h-4 w-4" />
+                <div className="space-y-2 text-[12px] leading-relaxed">
+                  <div className="rounded bg-elevated p-2.5">
+                    <span className="text-muted">Source:</span>{' '}
+                    <span className="text-fg">
+                      &ldquo;Team Registration Deadline: December 22, 2026 at 11:59 PM IST&rdquo;
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-muted">Quotation match</span>
+                    <span className="text-accent font-medium">verified (exact)</span>
+                  </div>
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-muted">Date signal in quote</span>
+                    <span className="text-accent font-medium">2026-12-22</span>
+                  </div>
                 </div>
-                <h3 className="text-sm font-semibold">Private & Isolated by Default</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Supabase Auth and PostgreSQL RLS policies enforce strict per-user document,
-                  analysis, task, and conversation isolation.
-                </p>
-              </Card>
+              </Surface>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-zinc-500 dark:text-zinc-400 sm:px-6">
-          <span>Briefdesk — AI-Powered Document Intelligence Platform</span>
-          <span>Built by Tushar Bhojwani · Assignment 8</span>
+      <footer className="border-t border-border bg-surface">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-xs text-muted sm:px-6">
+          <span>Briefdesk — From information to action</span>
+          <span>Built by Tushar Bhojwani</span>
         </div>
       </footer>
     </div>

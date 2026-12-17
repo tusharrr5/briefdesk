@@ -3,43 +3,52 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #fafafa;
-  --foreground: #111827;
-  --surface: #ffffff;
-  --border: #e5e7eb;
+  --bg: #F7F8FA;
+  --surface: #FFFFFF;
+  --elevated: #F1F3F5;
+  --fg: #17191C;
+  --muted: #737780;
+  --border: #E5E7EB;
+  --accent: #167D5A;
+  --accent-fg: #FFFFFF;
+  --accent-soft: rgba(22, 125, 90, 0.09);
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --surface: #111114;
-  --border: #27272a;
+  --bg: #101113;
+  --surface: #181A1D;
+  --elevated: #212327;
+  --fg: #F3F4F6;
+  --muted: #9499A3;
+  --border: #2A2C31;
+  --accent: #4ADE80;
+  --accent-fg: #0B1911;
+  --accent-soft: rgba(74, 222, 128, 0.12);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeSlideIn 0.2s ease-out both;
+::selection {
+  background: var(--accent-soft);
+  color: var(--fg);
 }

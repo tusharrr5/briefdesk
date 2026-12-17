@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { Button, Card } from '@/components/ui/primitives';
+import { BriefdeskLogo } from '@/components/brand-logo';
+import { Button, Surface } from '@/components/ui/primitives';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { getSupabaseEnv } from '@/lib/env';
 import { disableDemoCookie } from '@/lib/client-store';
@@ -57,7 +58,7 @@ export default function SignupPage() {
         router.refresh();
       } else {
         setSuccessMessage(
-          'Account created! Check your email inbox for a verification link before signing in.'
+          'Account created. Check your email inbox for a verification link before signing in.'
         );
       }
     } catch (err) {
@@ -68,39 +69,38 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-1.5">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700 text-white font-semibold">
-              B
-            </div>
-            <span className="text-lg font-semibold tracking-tight">Briefdesk</span>
+    <div className="min-h-screen flex items-center justify-center bg-bg px-4 py-12">
+      <div className="w-full max-w-[380px] space-y-6">
+        <div className="space-y-2">
+          <Link href="/" className="inline-block">
+            <BriefdeskLogo />
           </Link>
-          <h1 className="text-xl font-semibold tracking-tight pt-2">Create your account</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <h1 className="text-xl font-semibold tracking-[-0.015em] text-fg pt-2">
+            Create your account
+          </h1>
+          <p className="text-[13px] text-muted">
             Start converting documents into verified action plans.
           </p>
         </div>
 
-        <Card className="p-6 space-y-5">
+        <Surface className="p-5 space-y-4">
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+            <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50/70 p-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <div className="flex items-start gap-2 rounded-md border border-border bg-accent-soft p-2.5 text-xs text-accent">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{successMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleSignup} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="fullName" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <form onSubmit={handleSignup} className="space-y-3.5">
+            <div className="space-y-1">
+              <label htmlFor="fullName" className="block text-xs font-medium text-fg">
                 Full name
               </label>
               <input
@@ -110,13 +110,13 @@ export default function SignupPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Tushar Bhojwani"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-accent"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Email address
+            <div className="space-y-1">
+              <label htmlFor="email" className="block text-xs font-medium text-fg">
+                Email
               </label>
               <input
                 id="email"
@@ -126,12 +126,12 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@university.edu"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-accent"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <div className="space-y-1">
+              <label htmlFor="password" className="block text-xs font-medium text-fg">
                 Password (min. 8 characters)
               </label>
               <input
@@ -143,20 +143,20 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-accent"
               />
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Creating account...' : 'Create account'}
-              <ArrowRight className="h-4 w-4" />
+              {loading ? 'Creating account...' : 'Get Started'}
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </form>
-        </Card>
+        </Surface>
 
-        <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-center text-xs text-muted">
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+          <Link href="/login" className="font-medium text-accent hover:underline">
             Sign in
           </Link>
         </p>
