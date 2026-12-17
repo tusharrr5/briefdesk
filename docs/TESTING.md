@@ -42,7 +42,7 @@ Verified against `npm run start` on `http://localhost:3000`:
 
 ---
 
-## 4. Live Production End-to-End Verification (`https://briefdesk-psi.vercel.app`)
+## 4. Live Production End-to-End Verification (`https://briefdesk.tusharbhojwani.tech`)
 
 Verified against the live Vercel production deployment with Supabase PostgreSQL (`ybhzhiwmmraebzxzmqla`) and Google Gemini (`gemini-3.5-flash-lite`):
 

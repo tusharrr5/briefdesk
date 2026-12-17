@@ -136,8 +136,8 @@ npm run build  # Build production bundle
 
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for step-by-step Vercel + Supabase + Gemini setup.
 
-- **Live Application URL:** https://briefdesk-psi.vercel.app
-- **Developer Portfolio URL:** https://tushar-bhojwani-portfolio.vercel.app
+- **Live Application URL:** https://briefdesk.tusharbhojwani.tech
+- **Personal Portfolio URL:** https://tusharbhojwani.tech
 - **GitHub Repository:** https://github.com/tusharrr5/briefdesk
 
 ---
