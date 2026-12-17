@@ -42,7 +42,20 @@ Verified against `npm run start` on `http://localhost:3000`:
 
 ---
 
-## 4. Remaining Testing Limitations
+## 4. Live Production End-to-End Verification (`https://briefdesk-psi.vercel.app`)
 
-- **Live Supabase RLS & Gemini API Integration:** End-to-end tests against a live Supabase project and live Gemini API key require populating `.env.local` with real project credentials; in this workspace, `.env.local` credentials were not provided, so live cloud persistence and Gemini API responses could not be executed against external services here.
+Verified against the live Vercel production deployment with Supabase PostgreSQL (`ybhzhiwmmraebzxzmqla`) and Google Gemini (`gemini-3.5-flash-lite`):
+
+1. **Health Check (`/api/health`):** Confirmed `supabaseConfigured: true`, `geminiConfigured: true`, `geminiModel: "gemini-3.5-flash-lite"`.
+2. **Authentication & Protected Routes:** Registered a test account (`briefdesk.e2e.verify+e2e2@gmail.com`), signed in, verified `"Cloud Account"` session (no Demo Mode banner), signed out, and confirmed `/dashboard` redirects to `/login?next=%2Fdashboard`.
+3. **Live Gemini Extraction & Verification:** Submitted `CS450 Distributed Systems Assignment 4` on `/upload`, verified Gemini extraction and deterministic quote verification (`2 verified · 0 partial · 2 review`), and inspected highlighted quotes in the split-pane source viewer.
+4. **PostgreSQL Persistence:** Toggled task completion (`0/2` -> `1/2`), edited a task title, performed a hard browser reload (`ignoreCache: true`), and confirmed both updates persisted in Supabase PostgreSQL.
+5. **Grounded Document Q&A:** Asked `"What is the deadline for Assignment 4?"` under **Ask AI** and verified a grounded answer citing `"Deadline: December 24, 2026 at 11:59 PM UTC."` with a `Verified` badge.
+6. **Exports & Mobile Layout:** Verified `Copy`, `CSV`, `JSON`, and `ICS` controls and mobile responsiveness at `390x844` with **0 console errors** and **0 network errors**.
+
+---
+
+## 5. Remaining Testing Limitations
+
+- **Browser File-Picker Tooling Restriction:** In the automated Chrome DevTools session, `upload_file` rejected local paths outside its configured root, so live production extraction was verified end-to-end via the **Paste text** flow while `parseUploadedDocument` (PDF/TXT) is verified by `tests/document-parser.test.ts`.
 - **Scanned Image-Only PDFs:** `unpdf` extracts embedded text streams from born-digital PDFs; image-only scanned PDFs without OCR text layers are intentionally rejected with a clear user-facing error (`422`).

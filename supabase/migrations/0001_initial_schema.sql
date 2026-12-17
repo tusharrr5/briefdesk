@@ -242,3 +242,13 @@ create policy "conversations_insert_own"
 create policy "conversations_delete_own"
   on public.document_conversations for delete
   using (auth.uid() = user_id);
+
+-- Grant table permissions to authenticated role (RLS enforces per-user isolation)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table
+  public.profiles,
+  public.documents,
+  public.document_analyses,
+  public.tasks,
+  public.document_conversations
+to authenticated;
